@@ -7622,7 +7622,62 @@
             }
         }
 
-    </style>
+    
+/* BUFFER ZONE VOICE ASSISTANT — additive floating controls */
+#bzVoiceFab{
+ position:fixed;right:20px;bottom:calc(22px + env(safe-area-inset-bottom,0px));z-index:100050;
+ width:62px;height:62px;border:0;border-radius:50%;display:flex;align-items:center;justify-content:center;
+ color:#1c2128;background:linear-gradient(145deg,#ffd36d,#f5b83d);font-size:23px;
+ box-shadow:0 9px 28px rgba(0,0,0,.25),0 0 0 5px rgba(245,184,61,.16);cursor:pointer;
+ transition:transform .2s,box-shadow .2s; -webkit-tap-highlight-color:transparent
+}
+#bzVoiceFab:active{transform:scale(.92)}
+#bzVoiceFab.listening{animation:bzVoicePulse 1.25s infinite;background:#1c2128;color:#f5b83d;box-shadow:0 0 0 8px rgba(245,184,61,.22),0 9px 28px rgba(0,0,0,.25)}
+@keyframes bzVoicePulse{0%,100%{box-shadow:0 0 0 5px rgba(245,184,61,.22),0 9px 28px rgba(0,0,0,.25)}50%{box-shadow:0 0 0 13px rgba(245,184,61,.08),0 9px 28px rgba(0,0,0,.25)}}
+#bzVoicePanel{
+ position:fixed;right:18px;bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:100049;
+ width:min(365px,calc(100vw - 28px));max-height:min(72vh,620px);overflow:auto;
+ background:var(--bg-card,#fff);color:var(--text-main,#1c2128);border:1px solid var(--border-dark,#e8e8e8);
+ border-radius:22px;box-shadow:0 18px 55px rgba(0,0,0,.24);padding:16px;display:none
+}
+#bzVoicePanel.open{display:block;animation:bzVoiceIn .2s ease-out}
+@keyframes bzVoiceIn{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+.bzv-head{display:flex;align-items:center;gap:11px;margin-bottom:12px}
+.bzv-logo{width:42px;height:42px;border-radius:14px;background:#1c2128;color:#f5b83d;display:grid;place-items:center;font-size:18px;flex-shrink:0}
+.bzv-title{font-weight:800;font-size:14px;line-height:1.2}.bzv-sub{font-size:10px;color:var(--text-muted,#888);margin-top:3px}
+#bzVoiceClose{margin-left:auto;border:0;background:var(--bg-hover,#f0f0f0);color:var(--text-main,#1c2128);width:30px;height:30px;border-radius:50%;cursor:pointer}
+#bzVoiceStatus{background:var(--bg-body,#f8f9fc);border:1px solid var(--border-light,#eee);border-radius:13px;padding:11px;font-size:11px;line-height:1.5;margin-bottom:10px;min-height:43px}
+#bzVoiceStatus strong{color:var(--accent,#f5b83d)}
+.bzv-actions{display:flex;gap:8px;margin:10px 0}
+.bzv-action{flex:1;border:0;border-radius:12px;padding:11px 9px;background:#1c2128;color:#fff;font-size:11px;font-weight:700;cursor:pointer}
+.bzv-action.primary{background:#f5b83d;color:#1c2128}
+.bzv-action:disabled{opacity:.45;cursor:not-allowed}
+#bzVoiceText{width:100%;border:1px solid var(--border-dark,#e8e8e8);border-radius:12px;padding:11px;background:var(--bg-input,#fafbfc);color:var(--text-main,#1c2128);font:inherit;font-size:11px;outline:none}
+#bzVoiceText:focus{border-color:#f5b83d}
+.bzv-examples{display:flex;flex-wrap:wrap;gap:6px;margin-top:11px}
+.bzv-chip{border:1px solid var(--border-dark,#e8e8e8);background:var(--bg-body,#f8f9fc);color:var(--text-main,#1c2128);border-radius:20px;padding:7px 9px;font-size:9px;cursor:pointer}
+.bzv-note{font-size:9px;color:var(--text-muted,#888);line-height:1.5;margin-top:10px}
+@media(max-width:480px){#bzVoiceFab{width:58px;height:58px;right:15px;bottom:calc(17px + env(safe-area-inset-bottom,0px))}#bzVoicePanel{right:10px;bottom:calc(85px + env(safe-area-inset-bottom,0px));width:calc(100vw - 20px);max-height:70vh}}
+
+
+/* Voice assistant refinement: draggable mic, clear live transcription and listening feedback */
+#bzVoiceFab{touch-action:none;user-select:none;cursor:grab;will-change:left,top}
+#bzVoiceFab.dragging{cursor:grabbing;transform:scale(1.04);box-shadow:0 0 0 10px rgba(245,184,61,.18),0 12px 34px rgba(0,0,0,.28)}
+#bzVoiceFab.listening:before,#bzVoiceFab.listening:after{content:"";position:absolute;inset:-7px;border:2px solid rgba(245,184,61,.55);border-radius:50%;animation:bzVoiceWave 1.8s ease-out infinite;pointer-events:none}
+#bzVoiceFab.listening:after{animation-delay:.9s}
+@keyframes bzVoiceWave{0%{transform:scale(.82);opacity:.85}100%{transform:scale(1.55);opacity:0}}
+#bzVoicePanel{z-index:100049;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+#bzVoiceStatus{transition:background .2s,border-color .2s}
+#bzVoicePanel.is-listening #bzVoiceStatus{background:rgba(245,184,61,.12);border-color:#f5b83d;box-shadow:inset 3px 0 #f5b83d}
+#bzVoiceText{min-height:48px;line-height:1.55;cursor:default;user-select:text}
+#bzVoiceText::placeholder{color:var(--text-muted,#888)}
+#bzVoiceStart{min-height:44px}
+.bzv-live-label{display:flex;align-items:center;gap:7px;font-size:9px;font-weight:800;letter-spacing:.7px;text-transform:uppercase;color:var(--text-muted,#888);margin:10px 0 6px}
+.bzv-live-dot{width:7px;height:7px;border-radius:50%;background:#a1a1aa}
+#bzVoicePanel.is-listening .bzv-live-dot{background:#ef4444;box-shadow:0 0 0 4px rgba(239,68,68,.13);animation:bzVoiceDot 1s infinite}
+@keyframes bzVoiceDot{50%{opacity:.35}}
+@media(prefers-reduced-motion:reduce){#bzVoiceFab.listening:before,#bzVoiceFab.listening:after{animation:none}}
+</style>
 </head>
 <body>
 
@@ -8968,7 +9023,41 @@
         </div>
     </div>
 
-    <script type="module">
+    
+<!-- Buffer Zone floating voice assistant -->
+<button id="bzVoiceFab" type="button" aria-label="Open Buffer Zone voice assistant" title="Talk to Buffer Zone">
+ <i class="fa-solid fa-microphone"></i>
+</button>
+<section id="bzVoicePanel" aria-label="Buffer Zone voice assistant" aria-hidden="true">
+ <div class="bzv-head">
+  <div class="bzv-logo"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
+  <div><div class="bzv-title">BUFFER ZONE Assistant</div><div class="bzv-sub">Your hands-free customer portal</div></div>
+  <button id="bzVoiceClose" type="button" aria-label="Close voice assistant"><i class="fa-solid fa-xmark"></i></button>
+ </div>
+ <div id="bzVoiceStatus">Say <strong>“Buffer Zone”</strong> followed by a command. For example: “Buffer Zone, open my orders.”</div>
+ <div id="bzVoiceDiagnostics" aria-live="polite" style="margin:0 0 10px;padding:10px;border:1px solid var(--border-light,#e5e7eb);border-radius:12px;background:var(--bg-body,#f8f9fc);font-size:11px">
+  <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span id="bzVoiceMicState">Microphone: not tested</span><span id="bzVoiceSpeechState">Speech service: waiting</span></div>
+  <div style="height:7px;background:#dfe3e8;border-radius:99px;overflow:hidden;margin-top:8px"><div id="bzVoiceLevel" style="height:100%;width:0%;background:#16a34a;border-radius:99px;transition:width .08s linear"></div></div>
+  <div id="bzVoiceDiagnosticHint" style="margin-top:7px;color:var(--text-muted,#777)">Tap Start listening to test your microphone and speech service.</div>
+ </div>
+ <div class="bzv-actions">
+  <button id="bzVoiceStart" class="bzv-action primary" type="button"><i class="fa-solid fa-microphone"></i> Start listening</button>
+  <button id="bzVoiceStop" class="bzv-action" type="button" disabled><i class="fa-solid fa-stop"></i> Stop</button>
+ </div>
+ <form id="bzVoiceForm">
+  <input id="bzVoiceText" type="text" autocomplete="off" readonly aria-live="polite" placeholder="Your spoken words will appear here…" />
+ </form>
+ <div class="bzv-examples">
+  <button class="bzv-chip" type="button" data-command="Buffer Zone, go home">Home</button>
+  <button class="bzv-chip" type="button" data-command="Buffer Zone, open graphic design">Graphic design</button>
+  <button class="bzv-chip" type="button" data-command="Buffer Zone, show my orders">My orders</button>
+  <button class="bzv-chip" type="button" data-command="Buffer Zone, show my balance">My balance</button>
+  <button class="bzv-chip" type="button" data-command="Buffer Zone, contact support">Support</button>
+ </div>
+ <div class="bzv-note">Microphone access is requested only after you tap Start listening. The audio meter checks your physical microphone; live transcription uses the speech-recognition service supplied by your browser. Voice commands open pages or previews; they never place an order, send money, or request a withdrawal automatically.</div>
+</section>
+
+<script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-app.js";
         import { getDatabase, ref, onValue, set, push, get, update, remove } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-database.js";
         import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-auth.js";
@@ -13919,6 +14008,549 @@
                 requestPopupCheck();
             }
         });
+
+
+        /* BUFFER ZONE VOICE ASSISTANT
+           Uses the speech engine exposed by the user's browser/device.
+           Speech is transcribed live and spoken commands are routed to existing app actions.
+        */
+        (function initBufferZoneVoiceAssistant() {
+            const fab = document.getElementById('bzVoiceFab');
+            const panel = document.getElementById('bzVoicePanel');
+            const close = document.getElementById('bzVoiceClose');
+            const start = document.getElementById('bzVoiceStart');
+            const stop = document.getElementById('bzVoiceStop');
+            const status = document.getElementById('bzVoiceStatus');
+            const form = document.getElementById('bzVoiceForm');
+            const input = document.getElementById('bzVoiceText');
+            const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+            const micState = document.getElementById('bzVoiceMicState');
+            const speechState = document.getElementById('bzVoiceSpeechState');
+            const micLevel = document.getElementById('bzVoiceLevel');
+            const diagnosticHint = document.getElementById('bzVoiceDiagnosticHint');
+            let recognizer = null;
+            let micStream = null;
+            let audioContext = null;
+            let audioAnalyser = null;
+            let meterFrame = null;
+            let listening = false;
+            let manuallyStopped = false;
+            let recognitionActive = false;
+            let startPending = false;
+            let restartTimer = null;
+            let restartAttempts = 0;
+            let transcriptText = '';
+            let commandTimer = null;
+            let drag = null;
+            let suppressClick = false;
+
+            function setDiagnostic(mic, speech, hint) {
+                if (micState) micState.textContent = 'Microphone: ' + mic;
+                if (speechState) speechState.textContent = 'Speech service: ' + speech;
+                if (diagnosticHint) diagnosticHint.textContent = hint || '';
+            }
+
+            function stopMicMonitor() {
+                if (meterFrame) cancelAnimationFrame(meterFrame);
+                meterFrame = null;
+                if (micStream) micStream.getTracks().forEach(track => track.stop());
+                micStream = null;
+                audioAnalyser = null;
+                if (audioContext) {
+                    try { audioContext.close(); } catch (error) { console.debug('Audio context close:', error); }
+                }
+                audioContext = null;
+                if (micLevel) micLevel.style.width = '0%';
+            }
+
+            async function startMicMonitor() {
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    throw new Error('Microphone capture is unavailable. Use HTTPS and a modern browser.');
+                }
+                stopMicMonitor();
+                micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false });
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (AudioContextClass) {
+                    audioContext = new AudioContextClass();
+                    if (audioContext.state === 'suspended') await audioContext.resume();
+                    const source = audioContext.createMediaStreamSource(micStream);
+                    audioAnalyser = audioContext.createAnalyser();
+                    audioAnalyser.fftSize = 512;
+                    source.connect(audioAnalyser);
+                    const samples = new Uint8Array(audioAnalyser.fftSize);
+                    const drawLevel = () => {
+                        if (!audioAnalyser || !micStream) return;
+                        audioAnalyser.getByteTimeDomainData(samples);
+                        let sum = 0;
+                        for (let i = 0; i < samples.length; i++) {
+                            const value = (samples[i] - 128) / 128;
+                            sum += value * value;
+                        }
+                        const rms = Math.sqrt(sum / samples.length);
+                        const percent = Math.min(100, Math.round(rms * 260));
+                        if (micLevel) micLevel.style.width = percent + '%';
+                        meterFrame = requestAnimationFrame(drawLevel);
+                    };
+                    drawLevel();
+                }
+                const tracks = micStream.getAudioTracks();
+                if (!tracks.length || tracks.every(track => track.readyState !== 'live' || track.enabled === false)) {
+                    stopMicMonitor();
+                    throw new Error('No active microphone input was detected. Check your device microphone.');
+                }
+                return true;
+            }
+
+            function voiceSay(message) {
+                try {
+                    if (!('speechSynthesis' in window)) return;
+                    window.speechSynthesis.cancel();
+                    const utterance = new SpeechSynthesisUtterance(String(message));
+                    utterance.lang = 'en-GB';
+                    utterance.rate = 1;
+                    window.speechSynthesis.speak(utterance);
+                } catch (error) { console.warn('Voice response unavailable:', error); }
+            }
+
+            function setStatus(message, speak = false) {
+                if (status) status.textContent = message;
+                if (speak) voiceSay(message);
+            }
+
+            function openPanel() {
+                panel.classList.add('open');
+                panel.setAttribute('aria-hidden', 'false');
+            }
+
+            function closePanel() {
+                panel.classList.remove('open');
+                panel.setAttribute('aria-hidden', 'true');
+                stopListening();
+            }
+
+            function setListeningUI(active) {
+                fab.classList.toggle('listening', active);
+                panel.classList.toggle('is-listening', active);
+                start.disabled = active;
+                stop.disabled = !active;
+                start.innerHTML = active
+                    ? '<i class="fa-solid fa-ear-listen"></i> Listening…'
+                    : '<i class="fa-solid fa-microphone"></i> Start listening';
+            }
+
+            function stopListening() {
+                manuallyStopped = true;
+                listening = false;
+                const wasStarting = startPending;
+                startPending = false;
+                clearTimeout(restartTimer);
+                setListeningUI(false);
+                if (recognizer && (recognitionActive || wasStarting)) {
+                    try { recognizer.stop(); } catch (error) { console.debug('Speech stop:', error); }
+                }
+                recognitionActive = false;
+                stopMicMonitor();
+                setDiagnostic('stopped', 'idle', 'Microphone released. Tap Start listening to test again.');
+                setStatus('Microphone stopped. Tap Start listening whenever you are ready.');
+            }
+
+            function normaliseCommand(value) {
+                return String(value || '').toLowerCase().trim()
+                    .replace(/[.!?,]/g, ' ').replace(/\s+/g, ' ');
+            }
+
+            function stopWithError(message, speak = false) {
+                listening = false;
+                manuallyStopped = true;
+                startPending = false;
+                clearTimeout(restartTimer);
+                setListeningUI(false);
+                stopMicMonitor();
+                setDiagnostic('check required', 'stopped', message);
+                setStatus(message, speak);
+            }
+
+            function scheduleRecognitionRestart(delay = 900) {
+                if (!listening || manuallyStopped || restartTimer) return;
+                if (restartAttempts >= 4) {
+                    stopWithError('Speech recognition stopped repeatedly. Your microphone is working, but the browser speech service is not staying connected. Check internet access or try Chrome/Edge.', true);
+                    return;
+                }
+                restartAttempts += 1;
+                restartTimer = setTimeout(() => {
+                    restartTimer = null;
+                    startRecognitionInstance();
+                }, delay);
+            }
+
+            function startRecognitionInstance() {
+                if (!recognizer || !listening || manuallyStopped || recognitionActive || startPending) return;
+                try {
+                    startPending = true;
+                    recognizer.start();
+                } catch (error) {
+                    startPending = false;
+                    console.error('Speech recognition could not start:', error);
+                    if (error && error.name === 'InvalidStateError') {
+                        setDiagnostic('active', 'starting', 'The browser is still closing the previous speech session.');
+                        scheduleRecognitionRestart(1200);
+                    } else {
+                        stopWithError('Could not start speech recognition (' + (error?.name || 'unknown error') + '). Check browser permissions and try again.', true);
+                    }
+                }
+            }
+
+            async function beginListening() {
+                openPanel();
+                if (!window.isSecureContext && location.hostname !== 'localhost') {
+                    setDiagnostic('blocked', 'unavailable', 'HTTPS is required for microphone access.');
+                    setStatus('Voice control requires HTTPS. Open Buffer Zone using its secure website address.', true);
+                    return;
+                }
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    setDiagnostic('unavailable', SpeechRecognitionAPI ? 'available' : 'unavailable', 'This browser cannot provide microphone capture. Use current Chrome or Edge over HTTPS.');
+                    setStatus('This browser cannot access the microphone. Open this page in an updated Chrome or Edge browser using HTTPS.', true);
+                    return;
+                }
+                if (listening || startPending || recognitionActive) return;
+
+                manuallyStopped = false;
+                listening = true;
+                restartAttempts = 0;
+                transcriptText = '';
+                window.__bzLastExecutedVoiceText = '';
+                input.value = '';
+                setListeningUI(true);
+                setDiagnostic('requesting permission', 'checking', 'Allow microphone access when your browser asks. Speak to see the level meter move.');
+                setStatus('Checking microphone access…');
+
+                try {
+                    await startMicMonitor();
+                    if (!listening || manuallyStopped) { stopMicMonitor(); return; }
+                    setDiagnostic('connected', SpeechRecognitionAPI ? 'starting' : 'not supported', 'Microphone is receiving audio. The green meter should move when you speak.');
+                } catch (error) {
+                    console.error('Microphone capture failed:', error);
+                    const denied = error?.name === 'NotAllowedError' || error?.name === 'PermissionDeniedError';
+                    stopWithError(denied
+                        ? 'Microphone permission was denied. Click the lock/site icon beside the website address, allow Microphone, then reload the page.'
+                        : 'Microphone test failed: ' + (error?.message || error?.name || 'unknown error') + '. Check that a microphone is connected and not disabled.', true);
+                    return;
+                }
+
+                if (!SpeechRecognitionAPI) {
+                    setDiagnostic('connected', 'not supported', 'Your microphone works, but this browser has no built-in speech-to-text engine. A separate speech service must be configured to transcribe audio.');
+                    stopWithError('Your microphone is working, but this browser does not provide speech recognition. Use current Chrome or Edge, or connect a speech-to-text provider.', true);
+                    return;
+                }
+
+                if (!recognizer) {
+                    try {
+                        recognizer = new SpeechRecognitionAPI();
+                        recognizer.lang = 'en-GB';
+                        recognizer.continuous = true;
+                        recognizer.interimResults = true;
+                        recognizer.maxAlternatives = 1;
+
+                        recognizer.onstart = () => {
+                            startPending = false;
+                            recognitionActive = true;
+                            if (!listening || manuallyStopped) {
+                                try { recognizer.stop(); } catch (error) { console.debug('Late speech start stopped:', error); }
+                                return;
+                            }
+                            setDiagnostic('connected', 'listening', 'Speak naturally. Watch the audio meter; your words should appear below.');
+                            setStatus('Microphone is active. Listening for “Buffer Zone” and your command…');
+                        };
+
+                        recognizer.onresult = event => {
+                            let interim = '';
+                            const finals = [];
+                            for (let i = event.resultIndex; i < event.results.length; i++) {
+                                const result = event.results[i];
+                                const spoken = result[0]?.transcript || '';
+                                if (result.isFinal) {
+                                    const clean = spoken.trim();
+                                    if (clean) finals.push(clean);
+                                } else interim += spoken;
+                            }
+                            if (finals.length) {
+                                const finalText = finals.join(' ').trim();
+                                transcriptText = (transcriptText + ' ' + finalText).trim();
+                                input.value = [transcriptText, interim.trim()].filter(Boolean).join(' ');
+                                restartAttempts = 0;
+                                setDiagnostic('connected', 'receiving speech', 'Speech has been detected and converted to text.');
+                                setStatus('Heard: “' + finalText + '”');
+                                // Support a wake phrase and command spoken in one or multiple result chunks.
+                                const full = transcriptText.toLowerCase();
+                                if (full.includes('buffer zone')) {
+                                    const commandStart = full.indexOf('buffer zone');
+                                    const commandText = transcriptText.slice(commandStart);
+                                    if (commandText.trim()) {
+                                        clearTimeout(commandTimer);
+                                        commandTimer = setTimeout(() => {
+                                            if (commandText !== window.__bzLastExecutedVoiceText) {
+                                                window.__bzLastExecutedVoiceText = commandText;
+                                                executeCommand(commandText);
+                                            }
+                                        }, 1000);
+                                    }
+                                }
+                            } else if (interim.trim()) {
+                                input.value = [transcriptText, interim.trim()].filter(Boolean).join(' ');
+                                setDiagnostic('connected', 'hearing voice', 'Audio is arriving. Waiting for the browser to finish transcribing your phrase.');
+                            }
+                        };
+
+                        recognizer.onerror = event => {
+                            const error = event.error || 'unknown';
+                            console.warn('Speech recognition error:', error, event.message || '');
+                            if (error === 'not-allowed' || error === 'service-not-allowed') {
+                                stopWithError('The browser blocked microphone or speech-service access. Allow microphone permission in site settings and check that your browser permits speech recognition.', true);
+                                return;
+                            }
+                            if (error === 'audio-capture') {
+                                stopWithError('The speech service cannot capture audio. Check your selected microphone and close other apps using it.', true);
+                                return;
+                            }
+                            if (error === 'language-not-supported') {
+                                stopWithError('The browser does not support en-GB speech recognition. Try another updated browser or configure a supported speech language.', true);
+                                return;
+                            }
+                            if (error === 'network') {
+                                stopWithError('Your microphone is connected, but the browser speech service reported a network error. Check internet access, VPN/firewall settings, and try again.', true);
+                                return;
+                            }
+                            if (error === 'no-speech') {
+                                setDiagnostic('connected', 'no speech detected', 'The microphone is available, but no clear speech reached the speech service. Check the meter and speak closer to the microphone.');
+                                setStatus('No speech was detected. Speak clearly and try again.');
+                                return;
+                            }
+                            if (error === 'aborted') {
+                                if (listening && !manuallyStopped) setStatus('The browser interrupted recognition. Reconnecting…');
+                                return;
+                            }
+                            setStatus('Speech recognition error: ' + error + '.');
+                        };
+
+                        recognizer.onend = () => {
+                            recognitionActive = false;
+                            startPending = false;
+                            if (listening && !manuallyStopped) {
+                                setStatus('Speech session ended. Reconnecting…');
+                                scheduleRecognitionRestart(900);
+                            } else {
+                                setListeningUI(false);
+                            }
+                        };
+                    } catch (error) {
+                        console.error('Unable to create speech recognition:', error);
+                        stopWithError('This browser could not initialise speech recognition. Update Chrome or Edge and try again.', true);
+                        return;
+                    }
+                }
+                startRecognitionInstance();
+            }
+
+            function executeCommand(rawCommand) {
+                if (!currentUserId || !allData) {
+                    setStatus('Please wait until your Buffer Zone account finishes loading, then try again.', true);
+                    return;
+                }
+                let command = normaliseCommand(rawCommand);
+                if (!command.startsWith('buffer zone')) {
+                    setStatus('Please begin every command with Buffer Zone. For example, Buffer Zone, open my orders.');
+                    voiceSay('Please start with Buffer Zone.');
+                    return;
+                }
+                command = command.replace(/^buffer zone\s*/, '').trim();
+                if (!command) {
+                    setStatus('What would you like Buffer Zone to do? Try saying open my orders or show my balance.');
+                    return;
+                }
+
+                // Main navigation
+                if (/^(go home|home|open home|show home|back to home)$/.test(command)) {
+                    switchView('homeView'); setStatus('You are on the Buffer Zone home page.', true); return;
+                }
+                if (/(open|show|go to).*(orders|my orders)|^(orders|my orders)$/.test(command)) {
+                    switchView('ordersView'); setStatus('Here are your orders.', true); return;
+                }
+                if (/(open|show|go to).*(history|transaction history)|^(history|transactions)$/.test(command)) {
+                    switchView('historyView'); setStatus('Here is your transaction history.', true); return;
+                }
+                if (/(open|show|go to).*(samples|portfolio|design samples)/.test(command)) {
+                    switchView('samplesView'); setStatus('Here are the available samples.', true); return;
+                }
+                if (/(open|show|go to).*(applications|my applications)/.test(command)) {
+                    switchView('applicationsView'); setStatus('Here are your applications.', true); return;
+                }
+                if (/(open|show|go to).*(quotations|quotes|my quote)/.test(command)) {
+                    switchView('quotationsView'); setStatus('Here are your quotations.', true); return;
+                }
+                if (/(open|show|go to).*(consultations|bookings|appointments)/.test(command)) {
+                    switchView('consultationsView'); setStatus('Here are your consultations and bookings.', true); return;
+                }
+                if (/(open|show|go to).*(support chat|chat|customer support|contact support|talk to support)/.test(command)) {
+                    switchView('chatView'); setStatus('Your Buffer Zone support conversations are open.', true); return;
+                }
+                if (/(open|show|go to).*(account|wallet|my account)/.test(command)) {
+                    openAccountTransactions(); setStatus('Your account and wallet are open.', true); return;
+                }
+                if (/(open|show|go to).*(profile|my profile)/.test(command)) {
+                    switchView('profileView'); setStatus('Your profile is open.', true); return;
+                }
+                if (/(open|show|go to).*(testimonials|testimonies|reviews)/.test(command)) {
+                    switchView('testimoniesView'); setStatus('Here are the customer testimonials.', true); return;
+                }
+
+                // Service categories
+                if (/graphic design|graphics|flyer design|logo design/.test(command) && /(open|show|browse|services|category)/.test(command)) {
+                    openCategoryView('graphic'); setStatus('Graphic Design services are open.', true); return;
+                }
+                if (/developer|web development|app development|websites|software development/.test(command) && /(open|show|browse|services|category)/.test(command)) {
+                    openCategoryView('dev'); setStatus('Developer services are open.', true); return;
+                }
+                if (/technical services|cyber security|cybersecurity|technical support/.test(command) && /(open|show|browse|services|category)/.test(command)) {
+                    openCategoryView('tech'); setStatus('Technical services are open.', true); return;
+                }
+                if (/it support|hardware repair|computer repair|device repair/.test(command) && /(open|show|browse|services|category)/.test(command)) {
+                    openCategoryView('it'); setStatus('IT Support services are open.', true); return;
+                }
+                const serviceIntent = command.match(/^(?:open|order|view|choose|select)\s+(?:the\s+)?(.+?)(?:\s+service)?$/);
+                if (serviceIntent && !/^(my |all |the )?(orders|history|account|wallet|profile|home|services|samples|applications|quotations|consultations)$/.test(serviceIntent[1])) {
+                    openServiceByName(serviceIntent[1]); return;
+                }
+                if (/^(open|show|browse) (all )?services$/.test(command)) {
+                    openCategoryView('all'); setStatus('All services are open.', true); return;
+                }
+
+                // Wallet and account information (read-only)
+                if (/(show|check|tell me|what is|what's).*(wallet )?(balance|wallet)|^(balance|my balance|wallet balance)$/.test(command)) {
+                    const balance = getWalletBalance();
+                    openAccountTransactions();
+                    setStatus('Your available wallet balance is ' + balance.toFixed(2) + ' Zambian kwacha.', true); return;
+                }
+                if (/how much.*(owe|remaining|outstanding)|outstanding balance|remaining balance|what do i owe/.test(command)) {
+                    const due = ownOrders().reduce((sum, entry) => {
+                        const order = entry[1];
+                        return sum + (order.status === 'completed' && order.remainingPaid !== true ? Math.max(0, (Number(order.amount) || 0) * 0.5) : 0);
+                    }, 0);
+                    switchView('historyView');
+                    setStatus('Based on completed orders marked as not fully paid, your recorded remaining balance is ' + due.toFixed(2) + ' Zambian kwacha.', true); return;
+                }
+                if (/withdraw/.test(command)) {
+                    openWithdrawPage();
+                    setStatus('The withdrawal page is open. Please review the amount and confirm it yourself.', true); return;
+                }
+                if (/send money|transfer money/.test(command)) {
+                    openSendMoneyPage();
+                    setStatus('The send money page is open. I will not send money without your manual confirmation.', true); return;
+                }
+                if (/referral code|my referral/.test(command)) {
+                    openAccountTransactions();
+                    const code = document.getElementById('referralCodeDisplay')?.textContent || 'not currently available';
+                    setStatus('Your referral code is ' + code + '.', true); return;
+                }
+
+                // Orders and receipt previews/downloads
+                if (/latest order|newest order|most recent order/.test(command)) {
+                    switchView('ordersView');
+                    const latest = ownOrders()[0];
+                    setStatus(latest ? 'Your latest order is ' + (latest[1].id || 'available in the orders list') + '.' : 'No orders were found on your account.', true); return;
+                }
+                if (/download.*(latest|most recent|my).*receipt|latest receipt|download receipt/.test(command)) {
+                    openLatestOrderReceipt(true); return;
+                }
+                if (/open|view|show/.test(command) && /receipt/.test(command)) {
+                    openLatestOrderReceipt(false); return;
+                }
+
+                // Theme and help
+                if (/dark mode|dark theme/.test(command)) {
+                    if (document.documentElement.getAttribute('data-theme') !== 'dark') document.getElementById('themeToggle')?.click();
+                    setStatus('Dark mode is enabled.', true); return;
+                }
+                if (/light mode|light theme/.test(command)) {
+                    if (document.documentElement.getAttribute('data-theme') === 'dark') document.getElementById('themeToggle')?.click();
+                    setStatus('Light mode is enabled.', true); return;
+                }
+                if (/help|what can you do|commands/.test(command)) {
+                    setStatus('I can open your home page, services, orders, history, samples, applications, quotations, consultations, support chat, account, profile and testimonials. I can also read your wallet balance, show your remaining order balance, open withdrawals, show your referral code, and open or download your latest receipt.', true); return;
+                }
+                setStatus('I did not recognise that command. Try “Buffer Zone, open my orders” or “Buffer Zone, show my balance”.', true);
+            }
+
+
+            window.bufferZoneRunVoiceCommand = executeCommand;
+
+            // The mic button can be dragged anywhere inside the visible viewport.
+            fab.addEventListener('pointerdown', event => {
+                if (event.button !== undefined && event.button !== 0) return;
+                const rect = fab.getBoundingClientRect();
+                drag = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY,
+                    left: rect.left, top: rect.top, moved: false };
+                fab.setPointerCapture?.(event.pointerId);
+            });
+            fab.addEventListener('pointermove', event => {
+                if (!drag || drag.pointerId !== event.pointerId) return;
+                const dx = event.clientX - drag.startX;
+                const dy = event.clientY - drag.startY;
+                if (Math.abs(dx) + Math.abs(dy) > 6) {
+                    drag.moved = true;
+                    suppressClick = true;
+                    fab.classList.add('dragging');
+                    const maxLeft = Math.max(0, window.innerWidth - fab.offsetWidth);
+                    const maxTop = Math.max(0, window.innerHeight - fab.offsetHeight);
+                    const left = Math.min(maxLeft, Math.max(0, drag.left + dx));
+                    const top = Math.min(maxTop, Math.max(0, drag.top + dy));
+                    fab.style.left = left + 'px';
+                    fab.style.top = top + 'px';
+                    fab.style.right = 'auto';
+                    fab.style.bottom = 'auto';
+                }
+            });
+            function finishDrag() {
+                if (!drag) return;
+                fab.classList.remove('dragging');
+                const moved = drag.moved;
+                drag = null;
+                if (moved) setTimeout(() => { suppressClick = false; }, 80);
+            }
+            fab.addEventListener('pointerup', finishDrag);
+            fab.addEventListener('pointercancel', finishDrag);
+            fab.addEventListener('click', () => {
+                if (suppressClick) return;
+                if (panel.classList.contains('open')) closePanel();
+                else openPanel();
+            });
+
+            close.addEventListener('click', closePanel);
+            start.addEventListener('click', beginListening);
+            stop.addEventListener('click', stopListening);
+
+            // No text-command submission: this field is only a live speech transcript.
+            input.readOnly = true;
+            input.setAttribute('aria-label', 'Live speech transcript');
+            form.addEventListener('submit', event => event.preventDefault());
+
+            panel.querySelectorAll('[data-command]').forEach(button => {
+                button.addEventListener('click', () => {
+                    // Example chips are optional quick actions; actual voice control remains hands-free.
+                    executeCommand(button.dataset.command);
+                });
+            });
+            document.addEventListener('keydown', event => {
+                if (event.key === 'Escape' && panel.classList.contains('open')) closePanel();
+            });
+            window.addEventListener('pagehide', stopMicMonitor);
+
+            window.addEventListener('resize', () => {
+                if (!fab.style.left || !fab.style.top) return;
+                const rect = fab.getBoundingClientRect();
+                fab.style.left = Math.min(window.innerWidth - fab.offsetWidth, Math.max(0, rect.left)) + 'px';
+                fab.style.top = Math.min(window.innerHeight - fab.offsetHeight, Math.max(0, rect.top)) + 'px';
+            });
+        })();
 
         console.log('✅ Customer app loaded with voucher dropdown, wallet redemption, invoice-style quotes, redesigned chat, and all features.');
     </script>
