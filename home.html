@@ -7659,6 +7659,24 @@
 .bzv-note{font-size:9px;color:var(--text-muted,#888);line-height:1.5;margin-top:10px}
 @media(max-width:480px){#bzVoiceFab{width:58px;height:58px;right:15px;bottom:calc(17px + env(safe-area-inset-bottom,0px))}#bzVoicePanel{right:10px;bottom:calc(85px + env(safe-area-inset-bottom,0px));width:calc(100vw - 20px);max-height:70vh}}
 
+
+/* Voice assistant refinement: draggable mic, clear live transcription and listening feedback */
+#bzVoiceFab{touch-action:none;user-select:none;cursor:grab;will-change:left,top}
+#bzVoiceFab.dragging{cursor:grabbing;transform:scale(1.04);box-shadow:0 0 0 10px rgba(245,184,61,.18),0 12px 34px rgba(0,0,0,.28)}
+#bzVoiceFab.listening:before,#bzVoiceFab.listening:after{content:"";position:absolute;inset:-7px;border:2px solid rgba(245,184,61,.55);border-radius:50%;animation:bzVoiceWave 1.8s ease-out infinite;pointer-events:none}
+#bzVoiceFab.listening:after{animation-delay:.9s}
+@keyframes bzVoiceWave{0%{transform:scale(.82);opacity:.85}100%{transform:scale(1.55);opacity:0}}
+#bzVoicePanel{z-index:100049;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+#bzVoiceStatus{transition:background .2s,border-color .2s}
+#bzVoicePanel.is-listening #bzVoiceStatus{background:rgba(245,184,61,.12);border-color:#f5b83d;box-shadow:inset 3px 0 #f5b83d}
+#bzVoiceText{min-height:48px;line-height:1.55;cursor:default;user-select:text}
+#bzVoiceText::placeholder{color:var(--text-muted,#888)}
+#bzVoiceStart{min-height:44px}
+.bzv-live-label{display:flex;align-items:center;gap:7px;font-size:9px;font-weight:800;letter-spacing:.7px;text-transform:uppercase;color:var(--text-muted,#888);margin:10px 0 6px}
+.bzv-live-dot{width:7px;height:7px;border-radius:50%;background:#a1a1aa}
+#bzVoicePanel.is-listening .bzv-live-dot{background:#ef4444;box-shadow:0 0 0 4px rgba(239,68,68,.13);animation:bzVoiceDot 1s infinite}
+@keyframes bzVoiceDot{50%{opacity:.35}}
+@media(prefers-reduced-motion:reduce){#bzVoiceFab.listening:before,#bzVoiceFab.listening:after{animation:none}}
 </style>
 </head>
 <body>
@@ -9022,7 +9040,7 @@
   <button id="bzVoiceStop" class="bzv-action" type="button" disabled><i class="fa-solid fa-stop"></i> Stop</button>
  </div>
  <form id="bzVoiceForm">
-  <input id="bzVoiceText" type="text" autocomplete="off" placeholder="Type: Buffer Zone, open my orders" />
+  <input id="bzVoiceText" type="text" autocomplete="off" readonly aria-live="polite" placeholder="Your spoken words will appear here…" />
  </form>
  <div class="bzv-examples">
   <button class="bzv-chip" type="button" data-command="Buffer Zone, go home">Home</button>
@@ -13987,10 +14005,10 @@
         });
 
 
-        /* ═══════════════════════════════════════════════════════════
-           BUFFER ZONE VOICE ASSISTANT — additive; uses existing app actions
-           All spoken commands must begin with "Buffer Zone".
-           ═══════════════════════════════════════════════════════════ */
+        /* BUFFER ZONE VOICE ASSISTANT
+           Uses the speech engine exposed by the user's browser/device.
+           Speech is transcribed live and spoken commands are routed to existing app actions.
+        */
         (function initBufferZoneVoiceAssistant() {
             const fab = document.getElementById('bzVoiceFab');
             const panel = document.getElementById('bzVoicePanel');
@@ -14003,6 +14021,11 @@
             const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
             let recognizer = null;
             let listening = false;
+            let manuallyStopped = false;
+            let restartTimer = null;
+            let lastFinalTranscript = '';
+            let drag = null;
+            let suppressClick = false;
 
             function voiceSay(message) {
                 try {
@@ -14030,14 +14053,25 @@
                 stopListening();
             }
 
+            function setListeningUI(active) {
+                fab.classList.toggle('listening', active);
+                panel.classList.toggle('is-listening', active);
+                start.disabled = active;
+                stop.disabled = !active;
+                start.innerHTML = active
+                    ? '<i class="fa-solid fa-ear-listen"></i> Listening…'
+                    : '<i class="fa-solid fa-microphone"></i> Start listening';
+            }
+
             function stopListening() {
+                manuallyStopped = true;
                 listening = false;
-                fab.classList.remove('listening');
-                start.disabled = false;
-                stop.disabled = true;
+                clearTimeout(restartTimer);
+                setListeningUI(false);
                 if (recognizer) {
-                    try { recognizer.stop(); } catch (e) {}
+                    try { recognizer.stop(); } catch (error) {}
                 }
+                setStatus('Microphone stopped. Tap Start listening whenever you are ready.');
             }
 
             function normaliseCommand(value) {
@@ -14045,55 +14079,110 @@
                     .replace(/[.!?,]/g, ' ').replace(/\s+/g, ' ');
             }
 
-            function ownOrders() {
-                return Object.entries(allData?.orders || {})
-                    .filter(([key, order]) => order && order.userId === currentUserId)
-                    .sort((a, b) => Number(b[1].createdAt || b[1].timestamp || 0) - Number(a[1].createdAt || a[1].timestamp || 0));
+            function startRecognitionInstance() {
+                if (!recognizer || !listening || manuallyStopped) return;
+                try {
+                    recognizer.start();
+                } catch (error) {
+                    // InvalidStateError can occur if the browser is still closing its previous session.
+                    // onend will schedule the next safe start; do not show a false "aborted" error.
+                    if (error && error.name !== 'InvalidStateError') {
+                        console.warn('Speech recognition start failed:', error);
+                    }
+                }
             }
 
-            function openAccountTransactions() {
-                switchView('accountView');
-                document.getElementById('accountTransactionsBtn')?.click();
-            }
-
-            function getWalletBalance() {
-                const account = allData?.customerAccounts?.[currentUserId] || {};
-                const balance = Number(account.balance) || 0;
-                const pending = typeof calculatePendingWithdrawalTotal === 'function' ? calculatePendingWithdrawalTotal() : 0;
-                return Math.max(0, balance - pending);
-            }
-
-            function openLatestOrderReceipt(download = false) {
-                const latest = ownOrders()[0];
-                if (!latest) {
-                    setStatus('I could not find an order on your account.', true);
+            function beginListening() {
+                openPanel();
+                if (!SpeechRecognition) {
+                    setStatus('This browser does not expose speech recognition. Open this page in a current version of Google Chrome or another browser with built-in speech recognition.', true);
                     return;
                 }
-                openReceiptModal(latest[1], latest[0]);
-                setStatus('I opened the receipt for your latest order.' + (download ? ' Preparing the receipt download.' : ''), true);
-                if (download) {
-                    setTimeout(() => {
-                        if (receiptModal.classList.contains('open')) downloadReceipt();
-                    }, 450);
-                }
-            }
-
-            function openServiceByName(term) {
-                const services = Object.entries(allData?.services || {});
-                const cleaned = term.replace(/^(the|service|services)\s+/, '').trim();
-                const match = services.find(([id, service]) =>
-                    service && String(service.title || '').toLowerCase().includes(cleaned)
-                );
-                if (!match) {
-                    setStatus('I could not find a service matching ' + cleaned + '. You can browse all services from the home page.', true);
-                    switchView('homeView');
+                if (!window.isSecureContext && location.hostname !== 'localhost') {
+                    setStatus('Microphone recognition requires a secure HTTPS page. Open Buffer Zone using its HTTPS address and allow microphone access.', true);
                     return;
                 }
-                openOrderFlow(match[1]);
-                setStatus('I opened ' + (match[1].title || 'that service') + '. Review the details and continue when you are ready.', true);
+                if (listening) return;
+
+                manuallyStopped = false;
+                listening = true;
+                lastFinalTranscript = '';
+                input.value = '';
+                setListeningUI(true);
+                setStatus('Listening now. Say “Buffer Zone” followed by what you want me to do. Your words will appear below as you speak.');
+
+                if (!recognizer) {
+                    recognizer = new SpeechRecognition();
+                    recognizer.lang = 'en-US';
+                    recognizer.continuous = true;
+                    recognizer.interimResults = true;
+                    recognizer.maxAlternatives = 1;
+
+                    recognizer.onresult = event => {
+                        let interim = '';
+                        const finals = [];
+                        for (let i = event.resultIndex; i < event.results.length; i++) {
+                            const result = event.results[i];
+                            const transcript = result[0] && result[0].transcript ? result[0].transcript : '';
+                            if (result.isFinal) finals.push(transcript.trim());
+                            else interim += transcript;
+                        }
+
+                        const finalText = finals.join(' ').trim();
+                        const visibleText = [finalText, interim.trim()].filter(Boolean).join(' ');
+                        if (visibleText) input.value = visibleText;
+
+                        if (finalText && finalText !== lastFinalTranscript) {
+                            lastFinalTranscript = finalText;
+                            setStatus('Heard: “' + finalText + '”');
+                            // Commands are executed only from speech results, never from keyboard input.
+                            executeCommand(finalText);
+                        }
+                    };
+
+                    recognizer.onerror = event => {
+                        const error = event.error || 'unknown';
+                        if (error === 'aborted' && listening && !manuallyStopped) {
+                            // Some Chromium builds emit "aborted" during an internal restart.
+                            // Keep the session alive; onend handles a clean restart.
+                            return;
+                        }
+                        if (error === 'no-speech' && listening && !manuallyStopped) {
+                            setStatus('Still listening. I did not catch speech yet — please speak after the microphone indicator appears.');
+                            return;
+                        }
+                        if (error === 'not-allowed' || error === 'service-not-allowed') {
+                            listening = false;
+                            manuallyStopped = true;
+                            setListeningUI(false);
+                            setStatus('Microphone permission is blocked. Allow microphone access for this site in your browser address-bar settings, then tap Start listening again.', true);
+                            return;
+                        }
+                        if (error === 'audio-capture') {
+                            listening = false;
+                            manuallyStopped = true;
+                            setListeningUI(false);
+                            setStatus('No microphone was detected. Connect or enable a microphone, then try again.', true);
+                            return;
+                        }
+                        if (error !== 'aborted') {
+                            setStatus('Speech recognition reported: ' + error + '. Check microphone permission and try again.');
+                        }
+                    };
+
+                    recognizer.onend = () => {
+                        if (listening && !manuallyStopped) {
+                            clearTimeout(restartTimer);
+                            restartTimer = setTimeout(startRecognitionInstance, 350);
+                        } else {
+                            setListeningUI(false);
+                        }
+                    };
+                }
+                startRecognitionInstance();
             }
 
-            function executeCommand(rawCommand) {
+                        function executeCommand(rawCommand) {
                 if (!currentUserId || !allData) {
                     setStatus('Please wait until your Buffer Zone account finishes loading, then try again.', true);
                     return;
@@ -14222,77 +14311,75 @@
                 setStatus('I did not recognise that command. Try “Buffer Zone, open my orders” or “Buffer Zone, show my balance”.', true);
             }
 
+
             window.bufferZoneRunVoiceCommand = executeCommand;
 
+            // The mic button can be dragged anywhere inside the visible viewport.
+            fab.addEventListener('pointerdown', event => {
+                if (event.button !== undefined && event.button !== 0) return;
+                const rect = fab.getBoundingClientRect();
+                drag = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY,
+                    left: rect.left, top: rect.top, moved: false };
+                fab.setPointerCapture?.(event.pointerId);
+            });
+            fab.addEventListener('pointermove', event => {
+                if (!drag || drag.pointerId !== event.pointerId) return;
+                const dx = event.clientX - drag.startX;
+                const dy = event.clientY - drag.startY;
+                if (Math.abs(dx) + Math.abs(dy) > 6) {
+                    drag.moved = true;
+                    suppressClick = true;
+                    fab.classList.add('dragging');
+                    const maxLeft = Math.max(0, window.innerWidth - fab.offsetWidth);
+                    const maxTop = Math.max(0, window.innerHeight - fab.offsetHeight);
+                    const left = Math.min(maxLeft, Math.max(0, drag.left + dx));
+                    const top = Math.min(maxTop, Math.max(0, drag.top + dy));
+                    fab.style.left = left + 'px';
+                    fab.style.top = top + 'px';
+                    fab.style.right = 'auto';
+                    fab.style.bottom = 'auto';
+                }
+            });
+            function finishDrag() {
+                if (!drag) return;
+                fab.classList.remove('dragging');
+                const moved = drag.moved;
+                drag = null;
+                if (moved) setTimeout(() => { suppressClick = false; }, 80);
+            }
+            fab.addEventListener('pointerup', finishDrag);
+            fab.addEventListener('pointercancel', finishDrag);
             fab.addEventListener('click', () => {
+                if (suppressClick) return;
                 if (panel.classList.contains('open')) closePanel();
                 else openPanel();
             });
+
             close.addEventListener('click', closePanel);
-            start.addEventListener('click', () => {
-                openPanel();
-                if (!SpeechRecognition) {
-                    setStatus('Voice recognition is not supported in this browser. You can type a command below, starting with Buffer Zone.', true);
-                    input.focus();
-                    return;
-                }
-                try {
-                    if (!recognizer) {
-                        recognizer = new SpeechRecognition();
-                        recognizer.lang = 'en-US';
-                        recognizer.continuous = false;
-                        recognizer.interimResults = false;
-                        recognizer.maxAlternatives = 3;
-                        recognizer.onresult = event => {
-                            const spoken = event.results?.[0]?.[0]?.transcript || '';
-                            input.value = spoken;
-                            setStatus('Heard: “' + spoken + '”');
-                            stopListening();
-                            executeCommand(spoken);
-                        };
-                        recognizer.onerror = event => {
-                            stopListening();
-                            const message = event.error === 'not-allowed' ? 'Microphone permission was denied. Allow microphone access in your browser settings or type a command.' :
-                                event.error === 'no-speech' ? 'I did not hear anything. Tap Start listening and try again.' :
-                                'Voice recognition stopped (' + event.error + '). You can type your command instead.';
-                            setStatus(message, true);
-                        };
-                        recognizer.onend = () => {
-                            listening = false;
-                            fab.classList.remove('listening');
-                            start.disabled = false;
-                            stop.disabled = true;
-                        };
-                    }
-                    listening = true;
-                    fab.classList.add('listening');
-                    start.disabled = true;
-                    stop.disabled = false;
-                    setStatus('Listening… Say “Buffer Zone” followed by your command.');
-                    recognizer.start();
-                } catch (error) {
-                    stopListening();
-                    setStatus('Could not start the microphone. Please check browser permission or type your command.', true);
-                }
-            });
+            start.addEventListener('click', beginListening);
             stop.addEventListener('click', stopListening);
-            form.addEventListener('submit', event => {
-                event.preventDefault();
-                const command = input.value.trim();
-                if (command) executeCommand(command);
-            });
+
+            // No text-command submission: this field is only a live speech transcript.
+            input.readOnly = true;
+            input.setAttribute('aria-label', 'Live speech transcript');
+            form.addEventListener('submit', event => event.preventDefault());
+
             panel.querySelectorAll('[data-command]').forEach(button => {
                 button.addEventListener('click', () => {
-                    const command = button.dataset.command;
-                    input.value = command;
-                    executeCommand(command);
+                    // Example chips are optional quick actions; actual voice control remains hands-free.
+                    executeCommand(button.dataset.command);
                 });
             });
             document.addEventListener('keydown', event => {
                 if (event.key === 'Escape' && panel.classList.contains('open')) closePanel();
             });
+            window.addEventListener('resize', () => {
+                if (!fab.style.left || !fab.style.top) return;
+                const rect = fab.getBoundingClientRect();
+                fab.style.left = Math.min(window.innerWidth - fab.offsetWidth, Math.max(0, rect.left)) + 'px';
+                fab.style.top = Math.min(window.innerHeight - fab.offsetHeight, Math.max(0, rect.top)) + 'px';
+            });
         })();
-
 
         console.log('✅ Customer app loaded with voucher dropdown, wallet redemption, invoice-style quotes, redesigned chat, and all features.');
     </script>
