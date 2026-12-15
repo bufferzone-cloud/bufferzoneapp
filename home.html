@@ -14018,12 +14018,15 @@
             const status = document.getElementById('bzVoiceStatus');
             const form = document.getElementById('bzVoiceForm');
             const input = document.getElementById('bzVoiceText');
-            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
             let recognizer = null;
             let listening = false;
             let manuallyStopped = false;
+            let recognitionActive = false;
+            let startPending = false;
             let restartTimer = null;
-            let lastFinalTranscript = '';
+            let restartAttempts = 0;
+            let transcriptText = '';
             let drag = null;
             let suppressClick = false;
 
@@ -14032,14 +14035,14 @@
                     if (!('speechSynthesis' in window)) return;
                     window.speechSynthesis.cancel();
                     const utterance = new SpeechSynthesisUtterance(String(message));
-                    utterance.lang = 'en-ZM';
+                    utterance.lang = 'en-GB';
                     utterance.rate = 1;
                     window.speechSynthesis.speak(utterance);
                 } catch (error) { console.warn('Voice response unavailable:', error); }
             }
 
             function setStatus(message, speak = false) {
-                status.textContent = message;
+                if (status) status.textContent = message;
                 if (speak) voiceSay(message);
             }
 
@@ -14047,6 +14050,7 @@
                 panel.classList.add('open');
                 panel.setAttribute('aria-hidden', 'false');
             }
+
             function closePanel() {
                 panel.classList.remove('open');
                 panel.setAttribute('aria-hidden', 'true');
@@ -14066,11 +14070,14 @@
             function stopListening() {
                 manuallyStopped = true;
                 listening = false;
+                const wasStarting = startPending;
+                startPending = false;
                 clearTimeout(restartTimer);
                 setListeningUI(false);
-                if (recognizer) {
-                    try { recognizer.stop(); } catch (error) {}
+                if (recognizer && (recognitionActive || wasStarting)) {
+                    try { recognizer.stop(); } catch (error) { console.debug('Speech stop:', error); }
                 }
+                recognitionActive = false;
                 setStatus('Microphone stopped. Tap Start listening whenever you are ready.');
             }
 
@@ -14079,110 +14086,169 @@
                     .replace(/[.!?,]/g, ' ').replace(/\s+/g, ' ');
             }
 
+            function stopWithError(message, speak = false) {
+                listening = false;
+                manuallyStopped = true;
+                startPending = false;
+                clearTimeout(restartTimer);
+                setListeningUI(false);
+                setStatus(message, speak);
+            }
+
+            function scheduleRecognitionRestart(delay = 700) {
+                if (!listening || manuallyStopped || restartTimer) return;
+                if (restartAttempts >= 8) {
+                    stopWithError('Voice recognition keeps stopping. Check your internet connection and browser microphone permission, then tap Start listening to try again.', true);
+                    return;
+                }
+                restartAttempts += 1;
+                restartTimer = setTimeout(() => {
+                    restartTimer = null;
+                    startRecognitionInstance();
+                }, delay);
+            }
+
             function startRecognitionInstance() {
-                if (!recognizer || !listening || manuallyStopped) return;
+                if (!recognizer || !listening || manuallyStopped || recognitionActive || startPending) return;
                 try {
+                    startPending = true;
                     recognizer.start();
                 } catch (error) {
-                    // InvalidStateError can occur if the browser is still closing its previous session.
-                    // onend will schedule the next safe start; do not show a false "aborted" error.
-                    if (error && error.name !== 'InvalidStateError') {
-                        console.warn('Speech recognition start failed:', error);
+                    startPending = false;
+                    console.error('Speech recognition could not start:', error);
+                    if (error && error.name === 'InvalidStateError') {
+                        // The browser says a session is already starting/running. Wait for its
+                        // lifecycle event instead of repeatedly calling start() on it.
+                        setStatus('The microphone is already starting. Please wait a moment…');
+                        scheduleRecognitionRestart(1200);
+                    } else {
+                        stopWithError('Could not start voice recognition (' + (error?.name || 'unknown error') + '). Check the browser microphone permission and try again.', true);
                     }
                 }
             }
 
             function beginListening() {
                 openPanel();
-                if (!SpeechRecognition) {
-                    setStatus('This browser does not expose speech recognition. Open this page in a current version of Google Chrome or another browser with built-in speech recognition.', true);
+                if (!SpeechRecognitionAPI) {
+                    setStatus('This browser does not support the Web Speech recognition service. Open this page in an up-to-date Google Chrome or Microsoft Edge browser.', true);
                     return;
                 }
                 if (!window.isSecureContext && location.hostname !== 'localhost') {
-                    setStatus('Microphone recognition requires a secure HTTPS page. Open Buffer Zone using its HTTPS address and allow microphone access.', true);
+                    setStatus('Voice recognition requires a secure HTTPS connection. Open Buffer Zone using its HTTPS website address.', true);
                     return;
                 }
-                if (listening) return;
+                if (listening || startPending || recognitionActive) return;
 
                 manuallyStopped = false;
                 listening = true;
-                lastFinalTranscript = '';
+                restartAttempts = 0;
+                transcriptText = '';
                 input.value = '';
                 setListeningUI(true);
-                setStatus('Listening now. Say “Buffer Zone” followed by what you want me to do. Your words will appear below as you speak.');
+                setStatus('Starting microphone… Allow microphone access if your browser asks. Say “Buffer Zone” followed by your command.');
 
                 if (!recognizer) {
-                    recognizer = new SpeechRecognition();
-                    recognizer.lang = 'en-US';
-                    recognizer.continuous = true;
-                    recognizer.interimResults = true;
-                    recognizer.maxAlternatives = 1;
+                    try {
+                        recognizer = new SpeechRecognitionAPI();
+                        // en-GB is generally a better starting point for Zambian English than en-US.
+                        // The browser's speech service still determines actual language availability.
+                        recognizer.lang = 'en-GB';
+                        recognizer.continuous = true;
+                        recognizer.interimResults = true;
+                        recognizer.maxAlternatives = 1;
 
-                    recognizer.onresult = event => {
-                        let interim = '';
-                        const finals = [];
-                        for (let i = event.resultIndex; i < event.results.length; i++) {
-                            const result = event.results[i];
-                            const transcript = result[0] && result[0].transcript ? result[0].transcript : '';
-                            if (result.isFinal) finals.push(transcript.trim());
-                            else interim += transcript;
-                        }
+                        recognizer.onstart = () => {
+                            startPending = false;
+                            recognitionActive = true;
+                            if (!listening || manuallyStopped) {
+                                try { recognizer.stop(); } catch (error) { console.debug('Late speech start stopped:', error); }
+                                return;
+                            }
+                            restartAttempts = 0;
+                            setListeningUI(true);
+                            setStatus('Listening. Say “Buffer Zone” followed by what you want me to do.');
+                        };
 
-                        const finalText = finals.join(' ').trim();
-                        const visibleText = [finalText, interim.trim()].filter(Boolean).join(' ');
-                        if (visibleText) input.value = visibleText;
+                        recognizer.onresult = event => {
+                            let interim = '';
+                            const newFinals = [];
+                            for (let i = event.resultIndex; i < event.results.length; i++) {
+                                const result = event.results[i];
+                                const spoken = result[0]?.transcript || '';
+                                if (result.isFinal) {
+                                    const clean = spoken.trim();
+                                    if (clean) newFinals.push(clean);
+                                } else {
+                                    interim += spoken;
+                                }
+                            }
 
-                        if (finalText && finalText !== lastFinalTranscript) {
-                            lastFinalTranscript = finalText;
-                            setStatus('Heard: “' + finalText + '”');
-                            // Commands are executed only from speech results, never from keyboard input.
-                            executeCommand(finalText);
-                        }
-                    };
+                            if (newFinals.length) {
+                                const finalText = newFinals.join(' ').trim();
+                                transcriptText = (transcriptText + ' ' + finalText).trim();
+                                input.value = [transcriptText, interim.trim()].filter(Boolean).join(' ');
+                                restartAttempts = 0;
+                                setStatus('Heard: “' + finalText + '”');
+                                // Only completed speech results are sent to the command handler.
+                                executeCommand(finalText);
+                            } else if (interim.trim()) {
+                                input.value = [transcriptText, interim.trim()].filter(Boolean).join(' ');
+                            }
+                        };
 
-                    recognizer.onerror = event => {
-                        const error = event.error || 'unknown';
-                        if (error === 'aborted' && listening && !manuallyStopped) {
-                            // Some Chromium builds emit "aborted" during an internal restart.
-                            // Keep the session alive; onend handles a clean restart.
-                            return;
-                        }
-                        if (error === 'no-speech' && listening && !manuallyStopped) {
-                            setStatus('Still listening. I did not catch speech yet — please speak after the microphone indicator appears.');
-                            return;
-                        }
-                        if (error === 'not-allowed' || error === 'service-not-allowed') {
-                            listening = false;
-                            manuallyStopped = true;
-                            setListeningUI(false);
-                            setStatus('Microphone permission is blocked. Allow microphone access for this site in your browser address-bar settings, then tap Start listening again.', true);
-                            return;
-                        }
-                        if (error === 'audio-capture') {
-                            listening = false;
-                            manuallyStopped = true;
-                            setListeningUI(false);
-                            setStatus('No microphone was detected. Connect or enable a microphone, then try again.', true);
-                            return;
-                        }
-                        if (error !== 'aborted') {
-                            setStatus('Speech recognition reported: ' + error + '. Check microphone permission and try again.');
-                        }
-                    };
+                        recognizer.onerror = event => {
+                            const error = event.error || 'unknown';
+                            console.warn('Speech recognition error:', error, event.message || '');
 
-                    recognizer.onend = () => {
-                        if (listening && !manuallyStopped) {
-                            clearTimeout(restartTimer);
-                            restartTimer = setTimeout(startRecognitionInstance, 350);
-                        } else {
-                            setListeningUI(false);
-                        }
-                    };
+                            if (error === 'not-allowed' || error === 'service-not-allowed') {
+                                stopWithError('Microphone access or the browser speech service is blocked. Allow microphone access for this website in the browser site settings, then tap Start listening again.', true);
+                                return;
+                            }
+                            if (error === 'audio-capture') {
+                                stopWithError('The browser cannot access a microphone. Connect or enable a microphone and check that another application is not blocking it.', true);
+                                return;
+                            }
+                            if (error === 'language-not-supported') {
+                                stopWithError('The selected speech language is not supported by this browser. Try an up-to-date Chrome or Edge browser.', true);
+                                return;
+                            }
+                            if (error === 'network') {
+                                setStatus('The speech service could not connect. Check your internet connection; trying to reconnect…');
+                                return; // onend will perform a controlled restart
+                            }
+                            if (error === 'no-speech') {
+                                setStatus('I have not heard speech yet. Speak clearly after the listening indicator appears.');
+                                return; // onend may follow; restart is handled there
+                            }
+                            if (error === 'aborted') {
+                                if (listening && !manuallyStopped) {
+                                    setStatus('The browser interrupted the speech session. Reconnecting the microphone…');
+                                }
+                                return;
+                            }
+                            setStatus('Voice recognition error: ' + error + '. Check microphone access and try again.');
+                        };
+
+                        recognizer.onend = () => {
+                            recognitionActive = false;
+                            startPending = false;
+                            if (listening && !manuallyStopped) {
+                                setStatus('Reconnecting voice recognition…');
+                                scheduleRecognitionRestart(800);
+                            } else {
+                                setListeningUI(false);
+                            }
+                        };
+                    } catch (error) {
+                        console.error('Unable to create speech recognition:', error);
+                        stopWithError('This browser could not initialise its speech recognition service. Update Chrome or Edge and try again.', true);
+                        return;
+                    }
                 }
                 startRecognitionInstance();
             }
 
-                        function executeCommand(rawCommand) {
+            function executeCommand(rawCommand) {
                 if (!currentUserId || !allData) {
                     setStatus('Please wait until your Buffer Zone account finishes loading, then try again.', true);
                     return;
