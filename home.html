@@ -7622,7 +7622,44 @@
             }
         }
 
-    </style>
+    
+/* BUFFER ZONE VOICE ASSISTANT — additive floating controls */
+#bzVoiceFab{
+ position:fixed;right:20px;bottom:calc(22px + env(safe-area-inset-bottom,0px));z-index:100050;
+ width:62px;height:62px;border:0;border-radius:50%;display:flex;align-items:center;justify-content:center;
+ color:#1c2128;background:linear-gradient(145deg,#ffd36d,#f5b83d);font-size:23px;
+ box-shadow:0 9px 28px rgba(0,0,0,.25),0 0 0 5px rgba(245,184,61,.16);cursor:pointer;
+ transition:transform .2s,box-shadow .2s; -webkit-tap-highlight-color:transparent
+}
+#bzVoiceFab:active{transform:scale(.92)}
+#bzVoiceFab.listening{animation:bzVoicePulse 1.25s infinite;background:#1c2128;color:#f5b83d;box-shadow:0 0 0 8px rgba(245,184,61,.22),0 9px 28px rgba(0,0,0,.25)}
+@keyframes bzVoicePulse{0%,100%{box-shadow:0 0 0 5px rgba(245,184,61,.22),0 9px 28px rgba(0,0,0,.25)}50%{box-shadow:0 0 0 13px rgba(245,184,61,.08),0 9px 28px rgba(0,0,0,.25)}}
+#bzVoicePanel{
+ position:fixed;right:18px;bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:100049;
+ width:min(365px,calc(100vw - 28px));max-height:min(72vh,620px);overflow:auto;
+ background:var(--bg-card,#fff);color:var(--text-main,#1c2128);border:1px solid var(--border-dark,#e8e8e8);
+ border-radius:22px;box-shadow:0 18px 55px rgba(0,0,0,.24);padding:16px;display:none
+}
+#bzVoicePanel.open{display:block;animation:bzVoiceIn .2s ease-out}
+@keyframes bzVoiceIn{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+.bzv-head{display:flex;align-items:center;gap:11px;margin-bottom:12px}
+.bzv-logo{width:42px;height:42px;border-radius:14px;background:#1c2128;color:#f5b83d;display:grid;place-items:center;font-size:18px;flex-shrink:0}
+.bzv-title{font-weight:800;font-size:14px;line-height:1.2}.bzv-sub{font-size:10px;color:var(--text-muted,#888);margin-top:3px}
+#bzVoiceClose{margin-left:auto;border:0;background:var(--bg-hover,#f0f0f0);color:var(--text-main,#1c2128);width:30px;height:30px;border-radius:50%;cursor:pointer}
+#bzVoiceStatus{background:var(--bg-body,#f8f9fc);border:1px solid var(--border-light,#eee);border-radius:13px;padding:11px;font-size:11px;line-height:1.5;margin-bottom:10px;min-height:43px}
+#bzVoiceStatus strong{color:var(--accent,#f5b83d)}
+.bzv-actions{display:flex;gap:8px;margin:10px 0}
+.bzv-action{flex:1;border:0;border-radius:12px;padding:11px 9px;background:#1c2128;color:#fff;font-size:11px;font-weight:700;cursor:pointer}
+.bzv-action.primary{background:#f5b83d;color:#1c2128}
+.bzv-action:disabled{opacity:.45;cursor:not-allowed}
+#bzVoiceText{width:100%;border:1px solid var(--border-dark,#e8e8e8);border-radius:12px;padding:11px;background:var(--bg-input,#fafbfc);color:var(--text-main,#1c2128);font:inherit;font-size:11px;outline:none}
+#bzVoiceText:focus{border-color:#f5b83d}
+.bzv-examples{display:flex;flex-wrap:wrap;gap:6px;margin-top:11px}
+.bzv-chip{border:1px solid var(--border-dark,#e8e8e8);background:var(--bg-body,#f8f9fc);color:var(--text-main,#1c2128);border-radius:20px;padding:7px 9px;font-size:9px;cursor:pointer}
+.bzv-note{font-size:9px;color:var(--text-muted,#888);line-height:1.5;margin-top:10px}
+@media(max-width:480px){#bzVoiceFab{width:58px;height:58px;right:15px;bottom:calc(17px + env(safe-area-inset-bottom,0px))}#bzVoicePanel{right:10px;bottom:calc(85px + env(safe-area-inset-bottom,0px));width:calc(100vw - 20px);max-height:70vh}}
+
+</style>
 </head>
 <body>
 
@@ -8968,7 +9005,36 @@
         </div>
     </div>
 
-    <script type="module">
+    
+<!-- Buffer Zone floating voice assistant -->
+<button id="bzVoiceFab" type="button" aria-label="Open Buffer Zone voice assistant" title="Talk to Buffer Zone">
+ <i class="fa-solid fa-microphone"></i>
+</button>
+<section id="bzVoicePanel" aria-label="Buffer Zone voice assistant" aria-hidden="true">
+ <div class="bzv-head">
+  <div class="bzv-logo"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
+  <div><div class="bzv-title">BUFFER ZONE Assistant</div><div class="bzv-sub">Your hands-free customer portal</div></div>
+  <button id="bzVoiceClose" type="button" aria-label="Close voice assistant"><i class="fa-solid fa-xmark"></i></button>
+ </div>
+ <div id="bzVoiceStatus">Say <strong>“Buffer Zone”</strong> followed by a command. For example: “Buffer Zone, open my orders.”</div>
+ <div class="bzv-actions">
+  <button id="bzVoiceStart" class="bzv-action primary" type="button"><i class="fa-solid fa-microphone"></i> Start listening</button>
+  <button id="bzVoiceStop" class="bzv-action" type="button" disabled><i class="fa-solid fa-stop"></i> Stop</button>
+ </div>
+ <form id="bzVoiceForm">
+  <input id="bzVoiceText" type="text" autocomplete="off" placeholder="Type: Buffer Zone, open my orders" />
+ </form>
+ <div class="bzv-examples">
+  <button class="bzv-chip" type="button" data-command="Buffer Zone, go home">Home</button>
+  <button class="bzv-chip" type="button" data-command="Buffer Zone, open graphic design">Graphic design</button>
+  <button class="bzv-chip" type="button" data-command="Buffer Zone, show my orders">My orders</button>
+  <button class="bzv-chip" type="button" data-command="Buffer Zone, show my balance">My balance</button>
+  <button class="bzv-chip" type="button" data-command="Buffer Zone, contact support">Support</button>
+ </div>
+ <div class="bzv-note">Microphone access is requested only after you tap Start listening. Voice commands open pages or previews; they never place an order, send money, or request a withdrawal automatically.</div>
+</section>
+
+<script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-app.js";
         import { getDatabase, ref, onValue, set, push, get, update, remove } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-database.js";
         import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-auth.js";
@@ -13919,6 +13985,314 @@
                 requestPopupCheck();
             }
         });
+
+
+        /* ═══════════════════════════════════════════════════════════
+           BUFFER ZONE VOICE ASSISTANT — additive; uses existing app actions
+           All spoken commands must begin with "Buffer Zone".
+           ═══════════════════════════════════════════════════════════ */
+        (function initBufferZoneVoiceAssistant() {
+            const fab = document.getElementById('bzVoiceFab');
+            const panel = document.getElementById('bzVoicePanel');
+            const close = document.getElementById('bzVoiceClose');
+            const start = document.getElementById('bzVoiceStart');
+            const stop = document.getElementById('bzVoiceStop');
+            const status = document.getElementById('bzVoiceStatus');
+            const form = document.getElementById('bzVoiceForm');
+            const input = document.getElementById('bzVoiceText');
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            let recognizer = null;
+            let listening = false;
+
+            function voiceSay(message) {
+                try {
+                    if (!('speechSynthesis' in window)) return;
+                    window.speechSynthesis.cancel();
+                    const utterance = new SpeechSynthesisUtterance(String(message));
+                    utterance.lang = 'en-ZM';
+                    utterance.rate = 1;
+                    window.speechSynthesis.speak(utterance);
+                } catch (error) { console.warn('Voice response unavailable:', error); }
+            }
+
+            function setStatus(message, speak = false) {
+                status.textContent = message;
+                if (speak) voiceSay(message);
+            }
+
+            function openPanel() {
+                panel.classList.add('open');
+                panel.setAttribute('aria-hidden', 'false');
+            }
+            function closePanel() {
+                panel.classList.remove('open');
+                panel.setAttribute('aria-hidden', 'true');
+                stopListening();
+            }
+
+            function stopListening() {
+                listening = false;
+                fab.classList.remove('listening');
+                start.disabled = false;
+                stop.disabled = true;
+                if (recognizer) {
+                    try { recognizer.stop(); } catch (e) {}
+                }
+            }
+
+            function normaliseCommand(value) {
+                return String(value || '').toLowerCase().trim()
+                    .replace(/[.!?,]/g, ' ').replace(/\s+/g, ' ');
+            }
+
+            function ownOrders() {
+                return Object.entries(allData?.orders || {})
+                    .filter(([key, order]) => order && order.userId === currentUserId)
+                    .sort((a, b) => Number(b[1].createdAt || b[1].timestamp || 0) - Number(a[1].createdAt || a[1].timestamp || 0));
+            }
+
+            function openAccountTransactions() {
+                switchView('accountView');
+                document.getElementById('accountTransactionsBtn')?.click();
+            }
+
+            function getWalletBalance() {
+                const account = allData?.customerAccounts?.[currentUserId] || {};
+                const balance = Number(account.balance) || 0;
+                const pending = typeof calculatePendingWithdrawalTotal === 'function' ? calculatePendingWithdrawalTotal() : 0;
+                return Math.max(0, balance - pending);
+            }
+
+            function openLatestOrderReceipt(download = false) {
+                const latest = ownOrders()[0];
+                if (!latest) {
+                    setStatus('I could not find an order on your account.', true);
+                    return;
+                }
+                openReceiptModal(latest[1], latest[0]);
+                setStatus('I opened the receipt for your latest order.' + (download ? ' Preparing the receipt download.' : ''), true);
+                if (download) {
+                    setTimeout(() => {
+                        if (receiptModal.classList.contains('open')) downloadReceipt();
+                    }, 450);
+                }
+            }
+
+            function openServiceByName(term) {
+                const services = Object.entries(allData?.services || {});
+                const cleaned = term.replace(/^(the|service|services)\s+/, '').trim();
+                const match = services.find(([id, service]) =>
+                    service && String(service.title || '').toLowerCase().includes(cleaned)
+                );
+                if (!match) {
+                    setStatus('I could not find a service matching ' + cleaned + '. You can browse all services from the home page.', true);
+                    switchView('homeView');
+                    return;
+                }
+                openOrderFlow(match[1]);
+                setStatus('I opened ' + (match[1].title || 'that service') + '. Review the details and continue when you are ready.', true);
+            }
+
+            function executeCommand(rawCommand) {
+                if (!currentUserId || !allData) {
+                    setStatus('Please wait until your Buffer Zone account finishes loading, then try again.', true);
+                    return;
+                }
+                let command = normaliseCommand(rawCommand);
+                if (!command.startsWith('buffer zone')) {
+                    setStatus('Please begin every command with Buffer Zone. For example, Buffer Zone, open my orders.');
+                    voiceSay('Please start with Buffer Zone.');
+                    return;
+                }
+                command = command.replace(/^buffer zone\s*/, '').trim();
+                if (!command) {
+                    setStatus('What would you like Buffer Zone to do? Try saying open my orders or show my balance.');
+                    return;
+                }
+
+                // Main navigation
+                if (/^(go home|home|open home|show home|back to home)$/.test(command)) {
+                    switchView('homeView'); setStatus('You are on the Buffer Zone home page.', true); return;
+                }
+                if (/(open|show|go to).*(orders|my orders)|^(orders|my orders)$/.test(command)) {
+                    switchView('ordersView'); setStatus('Here are your orders.', true); return;
+                }
+                if (/(open|show|go to).*(history|transaction history)|^(history|transactions)$/.test(command)) {
+                    switchView('historyView'); setStatus('Here is your transaction history.', true); return;
+                }
+                if (/(open|show|go to).*(samples|portfolio|design samples)/.test(command)) {
+                    switchView('samplesView'); setStatus('Here are the available samples.', true); return;
+                }
+                if (/(open|show|go to).*(applications|my applications)/.test(command)) {
+                    switchView('applicationsView'); setStatus('Here are your applications.', true); return;
+                }
+                if (/(open|show|go to).*(quotations|quotes|my quote)/.test(command)) {
+                    switchView('quotationsView'); setStatus('Here are your quotations.', true); return;
+                }
+                if (/(open|show|go to).*(consultations|bookings|appointments)/.test(command)) {
+                    switchView('consultationsView'); setStatus('Here are your consultations and bookings.', true); return;
+                }
+                if (/(open|show|go to).*(support chat|chat|customer support|contact support|talk to support)/.test(command)) {
+                    switchView('chatView'); setStatus('Your Buffer Zone support conversations are open.', true); return;
+                }
+                if (/(open|show|go to).*(account|wallet|my account)/.test(command)) {
+                    openAccountTransactions(); setStatus('Your account and wallet are open.', true); return;
+                }
+                if (/(open|show|go to).*(profile|my profile)/.test(command)) {
+                    switchView('profileView'); setStatus('Your profile is open.', true); return;
+                }
+                if (/(open|show|go to).*(testimonials|testimonies|reviews)/.test(command)) {
+                    switchView('testimoniesView'); setStatus('Here are the customer testimonials.', true); return;
+                }
+
+                // Service categories
+                if (/graphic design|graphics|flyer design|logo design/.test(command) && /(open|show|browse|services|category)/.test(command)) {
+                    openCategoryView('graphic'); setStatus('Graphic Design services are open.', true); return;
+                }
+                if (/developer|web development|app development|websites|software development/.test(command) && /(open|show|browse|services|category)/.test(command)) {
+                    openCategoryView('dev'); setStatus('Developer services are open.', true); return;
+                }
+                if (/technical services|cyber security|cybersecurity|technical support/.test(command) && /(open|show|browse|services|category)/.test(command)) {
+                    openCategoryView('tech'); setStatus('Technical services are open.', true); return;
+                }
+                if (/it support|hardware repair|computer repair|device repair/.test(command) && /(open|show|browse|services|category)/.test(command)) {
+                    openCategoryView('it'); setStatus('IT Support services are open.', true); return;
+                }
+                const serviceIntent = command.match(/^(?:open|order|view|choose|select)\s+(?:the\s+)?(.+?)(?:\s+service)?$/);
+                if (serviceIntent && !/^(my |all |the )?(orders|history|account|wallet|profile|home|services|samples|applications|quotations|consultations)$/.test(serviceIntent[1])) {
+                    openServiceByName(serviceIntent[1]); return;
+                }
+                if (/^(open|show|browse) (all )?services$/.test(command)) {
+                    openCategoryView('all'); setStatus('All services are open.', true); return;
+                }
+
+                // Wallet and account information (read-only)
+                if (/(show|check|tell me|what is|what's).*(wallet )?(balance|wallet)|^(balance|my balance|wallet balance)$/.test(command)) {
+                    const balance = getWalletBalance();
+                    openAccountTransactions();
+                    setStatus('Your available wallet balance is ' + balance.toFixed(2) + ' Zambian kwacha.', true); return;
+                }
+                if (/how much.*(owe|remaining|outstanding)|outstanding balance|remaining balance|what do i owe/.test(command)) {
+                    const due = ownOrders().reduce((sum, entry) => {
+                        const order = entry[1];
+                        return sum + (order.status === 'completed' && order.remainingPaid !== true ? Math.max(0, (Number(order.amount) || 0) * 0.5) : 0);
+                    }, 0);
+                    switchView('historyView');
+                    setStatus('Based on completed orders marked as not fully paid, your recorded remaining balance is ' + due.toFixed(2) + ' Zambian kwacha.', true); return;
+                }
+                if (/withdraw/.test(command)) {
+                    openWithdrawPage();
+                    setStatus('The withdrawal page is open. Please review the amount and confirm it yourself.', true); return;
+                }
+                if (/send money|transfer money/.test(command)) {
+                    openSendMoneyPage();
+                    setStatus('The send money page is open. I will not send money without your manual confirmation.', true); return;
+                }
+                if (/referral code|my referral/.test(command)) {
+                    openAccountTransactions();
+                    const code = document.getElementById('referralCodeDisplay')?.textContent || 'not currently available';
+                    setStatus('Your referral code is ' + code + '.', true); return;
+                }
+
+                // Orders and receipt previews/downloads
+                if (/latest order|newest order|most recent order/.test(command)) {
+                    switchView('ordersView');
+                    const latest = ownOrders()[0];
+                    setStatus(latest ? 'Your latest order is ' + (latest[1].id || 'available in the orders list') + '.' : 'No orders were found on your account.', true); return;
+                }
+                if (/download.*(latest|most recent|my).*receipt|latest receipt|download receipt/.test(command)) {
+                    openLatestOrderReceipt(true); return;
+                }
+                if (/open|view|show/.test(command) && /receipt/.test(command)) {
+                    openLatestOrderReceipt(false); return;
+                }
+
+                // Theme and help
+                if (/dark mode|dark theme/.test(command)) {
+                    if (document.documentElement.getAttribute('data-theme') !== 'dark') document.getElementById('themeToggle')?.click();
+                    setStatus('Dark mode is enabled.', true); return;
+                }
+                if (/light mode|light theme/.test(command)) {
+                    if (document.documentElement.getAttribute('data-theme') === 'dark') document.getElementById('themeToggle')?.click();
+                    setStatus('Light mode is enabled.', true); return;
+                }
+                if (/help|what can you do|commands/.test(command)) {
+                    setStatus('I can open your home page, services, orders, history, samples, applications, quotations, consultations, support chat, account, profile and testimonials. I can also read your wallet balance, show your remaining order balance, open withdrawals, show your referral code, and open or download your latest receipt.', true); return;
+                }
+                setStatus('I did not recognise that command. Try “Buffer Zone, open my orders” or “Buffer Zone, show my balance”.', true);
+            }
+
+            window.bufferZoneRunVoiceCommand = executeCommand;
+
+            fab.addEventListener('click', () => {
+                if (panel.classList.contains('open')) closePanel();
+                else openPanel();
+            });
+            close.addEventListener('click', closePanel);
+            start.addEventListener('click', () => {
+                openPanel();
+                if (!SpeechRecognition) {
+                    setStatus('Voice recognition is not supported in this browser. You can type a command below, starting with Buffer Zone.', true);
+                    input.focus();
+                    return;
+                }
+                try {
+                    if (!recognizer) {
+                        recognizer = new SpeechRecognition();
+                        recognizer.lang = 'en-US';
+                        recognizer.continuous = false;
+                        recognizer.interimResults = false;
+                        recognizer.maxAlternatives = 3;
+                        recognizer.onresult = event => {
+                            const spoken = event.results?.[0]?.[0]?.transcript || '';
+                            input.value = spoken;
+                            setStatus('Heard: “' + spoken + '”');
+                            stopListening();
+                            executeCommand(spoken);
+                        };
+                        recognizer.onerror = event => {
+                            stopListening();
+                            const message = event.error === 'not-allowed' ? 'Microphone permission was denied. Allow microphone access in your browser settings or type a command.' :
+                                event.error === 'no-speech' ? 'I did not hear anything. Tap Start listening and try again.' :
+                                'Voice recognition stopped (' + event.error + '). You can type your command instead.';
+                            setStatus(message, true);
+                        };
+                        recognizer.onend = () => {
+                            listening = false;
+                            fab.classList.remove('listening');
+                            start.disabled = false;
+                            stop.disabled = true;
+                        };
+                    }
+                    listening = true;
+                    fab.classList.add('listening');
+                    start.disabled = true;
+                    stop.disabled = false;
+                    setStatus('Listening… Say “Buffer Zone” followed by your command.');
+                    recognizer.start();
+                } catch (error) {
+                    stopListening();
+                    setStatus('Could not start the microphone. Please check browser permission or type your command.', true);
+                }
+            });
+            stop.addEventListener('click', stopListening);
+            form.addEventListener('submit', event => {
+                event.preventDefault();
+                const command = input.value.trim();
+                if (command) executeCommand(command);
+            });
+            panel.querySelectorAll('[data-command]').forEach(button => {
+                button.addEventListener('click', () => {
+                    const command = button.dataset.command;
+                    input.value = command;
+                    executeCommand(command);
+                });
+            });
+            document.addEventListener('keydown', event => {
+                if (event.key === 'Escape' && panel.classList.contains('open')) closePanel();
+            });
+        })();
+
 
         console.log('✅ Customer app loaded with voucher dropdown, wallet redemption, invoice-style quotes, redesigned chat, and all features.');
     </script>
